@@ -1,0 +1,23 @@
+2026-06-06 15:10:30 [ERROR] Unhandled application error System.IO.IOException: The handle is invalid.
+   at System.ConsolePal.GetBufferInfo(Boolean throwOnNoConsole, Boolean& succeeded)
+   at System.ConsolePal.GetCursorPosition()
+   at System.Console.get_CursorLeft()
+   at Spectre.Console.LegacyConsoleBackend.Clear(Boolean home) in /_/src/Spectre.Console/Internal/Backends/Legacy/LegacyConsoleBackend.cs:line 20
+   at Spectre.Console.AnsiConsoleFacade.Clear(Boolean home) in /_/src/Spectre.Console/Internal/Backends/AnsiConsoleFacade.cs:line 31
+   at Spectre.Console.AnsiConsoleExtensions.Clear(IAnsiConsole console) in /_/src/Spectre.Console/Extensions/AnsiConsoleExtensions.cs:line 16
+   at Spectre.Console.AnsiConsole.Clear() in /_/src/Spectre.Console/AnsiConsole.cs:line 72
+   at HospitalManagementSystem.Shared.Utilities.ConsoleManager.Clear() in C:\Users\ELCOT\Downloads\HMS_CONSOLE_APPLICATION_REFINED_NAV_VALIDATION\HospitalManagementSystem\Shared\Utilities\ConsoleManager.cs:line 36
+   at HospitalManagementSystem.Shared.Utilities.ConsoleManager.ShowSplash() in C:\Users\ELCOT\Downloads\HMS_CONSOLE_APPLICATION_REFINED_NAV_VALIDATION\HospitalManagementSystem\Shared\Utilities\ConsoleManager.cs:line 41
+   at Program.<Main>$(String[] args) in C:\Users\ELCOT\Downloads\HMS_CONSOLE_APPLICATION_REFINED_NAV_VALIDATION\HospitalManagementSystem\Program.cs:line 9
+2026-06-09 00:44:40 [ERROR] Unhandled application error System.IO.IOException: The handle is invalid.
+   at System.ConsolePal.set_CursorVisible(Boolean value)
+   at Spectre.Console.LegacyConsoleCursor.Show(Boolean show) in /_/src/Spectre.Console/Internal/Backends/Legacy/LegacyConsoleCursor.cs:line 7
+   at Spectre.Console.CursorExtensions.Hide(IAnsiConsoleCursor cursor) in /_/src/Spectre.Console/IAnsiConsoleCursor.cs:line 53
+   at Spectre.Console.LiveDisplayRenderer.Started() in /_/src/Spectre.Console/Live/LiveDisplayRenderer.cs:line 15
+   at Spectre.Console.LiveDisplay.<>c__DisplayClass18_0`1.<<StartAsync>b__0>d.MoveNext() in /_/src/Spectre.Console/Live/LiveDisplay.cs:line 98
+--- End of stack trace from previous location ---
+   at Spectre.Console.DefaultExclusivityMode.RunAsync[T](Func`1 func) in /_/src/Spectre.Console/Internal/DefaultExclusivityMode.cs:line 40
+   at Spectre.Console.LiveDisplay.StartAsync[T](Func`2 func) in /_/src/Spectre.Console/Live/LiveDisplay.cs:line 92
+   at Spectre.Console.LiveDisplay.StartAsync(Func`2 func) in /_/src/Spectre.Console/Live/LiveDisplay.cs:line 75
+   at HospitalManagementSystem.Shared.Services.StartupAnimationService.PlayAsync() in C:\Users\SRIDHAR V\Downloads\HMS_CONSOLE_APPLICATION_REFINED_NAV_VALIDATION\HMS_CONSOLE_APPLICATION_REFINED_NAV_VALIDATION\HospitalManagementSystem\Shared\Services\StartupAnimationService.cs:line 39
+   at Program.<Main>$(String[] args) in C:\Users\SRIDHAR V\Downloads\HMS_CONSOLE_APPLICATION_REFINED_NAV_VALIDATION\HMS_CONSOLE_APPLICATION_REFINED_NAV_VALIDATION\HospitalManagementSystem\Program.cs:line 10

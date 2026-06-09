@@ -1,0 +1,2 @@
+namespace HospitalManagementSystem.AppointmentManagement.DTOs;
+public class AppointmentSummaryDto { public int AppointmentId { get; set; } public string AppointmentNumber { get; set; } = string.Empty; public string PatientName { get; set; } = string.Empty; public string DoctorName { get; set; } = string.Empty; public string DepartmentName { get; set; } = string.Empty; public DateTime AppointmentDate { get; set; } public TimeSpan StartTime { get; set; } public TimeSpan EndTime { get; set; } public string Status { get; set; } = string.Empty; }

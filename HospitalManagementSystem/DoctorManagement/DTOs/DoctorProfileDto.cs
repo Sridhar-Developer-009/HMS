@@ -1,0 +1,2 @@
+namespace HospitalManagementSystem.DoctorManagement.DTOs;
+public class DoctorProfileDto { public int DoctorId { get; set; } public string DoctorCode { get; set; } = string.Empty; public string DoctorName { get; set; } = string.Empty; public string DepartmentName { get; set; } = string.Empty; public string Email { get; set; } = string.Empty; public string Phone { get; set; } = string.Empty; public string Status { get; set; } = "Active"; }

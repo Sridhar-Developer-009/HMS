@@ -31,35 +31,42 @@ public class AdminDashboard
     {
         while (true)
         {
-            ConsoleManager.Clear();
-            var m = await _dashboardService.GetAdminMetricsAsync();
-            ConsoleManager.Header("HMS Admin Dashboard", $"Signed in as {_user.DisplayName} ({_user.RoleName})");
-            Console.WriteLine($"  System Date : {DateTime.Now:dd-MMM-yyyy hh:mm tt}");
-            ConsoleManager.Line();
+            try
+            {
+                ConsoleManager.Clear();
+                var m = await _dashboardService.GetAdminMetricsAsync();
+                ConsoleManager.Header("HMS Admin Dashboard", $"Signed in as {_user.DisplayName} ({_user.RoleName})");
+                Console.WriteLine($"  System Date : {DateTime.Now:dd-MMM-yyyy hh:mm tt}");
+                ConsoleManager.Line();
 
-            ConsoleManager.PrintMetricCards(
-                ("Active Departments", m.ActiveDepartments.ToString("N0")),
-                ("Total Active Doctors", m.TotalActiveDoctors.ToString("N0")),
-                ("Registered Patients", m.RegisteredPatients.ToString("N0")),
-                ("Booked Appointments", m.Scheduled.ToString("N0")),
-                ("Completed Appointments", m.Completed.ToString("N0")),
-                ("Cancelled Appointments", m.Cancelled.ToString("N0")),
-                ("No-Show Appointments", m.NoShows.ToString("N0")));
+                ConsoleManager.PrintMetricCards(
+                    ("Active Departments", m.ActiveDepartments.ToString("N0")),
+                    ("Total Active Doctors", m.TotalActiveDoctors.ToString("N0")),
+                    ("Registered Patients", m.RegisteredPatients.ToString("N0")),
+                    ("Booked Appointments", m.Scheduled.ToString("N0")),
+                    ("Completed Appointments", m.Completed.ToString("N0")),
+                    ("Cancelled Appointments", m.Cancelled.ToString("N0")),
+                    ("No-Show Appointments", m.NoShows.ToString("N0")));
 
-            ConsoleManager.Line();
-            var choice = InputHelper.SelectFromMenu("Admin Menu:",
-                "Doctor Management",
-                "Patient Management",
-                "Appointment Management",
-                "Notification Management",
-                "Operational Reports",
-                "Logout");
-            if (choice == "Logout") { Logout(); return; }
-            if (choice == "Doctor Management") await ConsoleManager.RunActionAsync(() => new DoctorMenu(_factory).ShowAdminDoctorManagementAsync());
-            if (choice == "Patient Management") await ConsoleManager.RunActionAsync(() => new PatientMenu(_factory).ShowAdminPatientMonitoringAsync());
-            if (choice == "Appointment Management") await ConsoleManager.RunActionAsync(() => new AppointmentManagement.Menus.AppointmentMenu(_factory).ShowAdminAppointmentManagementAsync(_user.UserId));
-            if (choice == "Notification Management") await ConsoleManager.RunActionAsync(ShowNotificationMenuAsync);
-            if (choice == "Operational Reports") await ConsoleManager.RunActionAsync(() => new ReportMenu(_factory).ShowAsync());
+                ConsoleManager.Line();
+                var choice = InputHelper.SelectFromMenu("Admin Menu:", false,
+                    "Doctor Management",
+                    "Patient Management",
+                    "Appointment Management",
+                    "Notification Management",
+                    "Operational Reports",
+                    "Logout");
+                if (choice == "Logout") { Logout(); return; }
+                if (choice == "Doctor Management") await ConsoleManager.RunActionAsync(() => new DoctorMenu(_factory).ShowAdminDoctorManagementAsync());
+                if (choice == "Patient Management") await ConsoleManager.RunActionAsync(() => new PatientMenu(_factory).ShowAdminPatientMonitoringAsync());
+                if (choice == "Appointment Management") await ConsoleManager.RunActionAsync(() => new AppointmentManagement.Menus.AppointmentMenu(_factory).ShowAdminAppointmentManagementAsync(_user.UserId));
+                if (choice == "Notification Management") await ConsoleManager.RunActionAsync(ShowNotificationMenuAsync);
+                if (choice == "Operational Reports") await ConsoleManager.RunActionAsync(() => new ReportMenu(_factory).ShowAsync());
+            }
+            catch (MainMenuException)
+            {
+                // # Home — return to Admin Dashboard
+            }
         }
     }
 
@@ -86,6 +93,8 @@ public class AdminDashboard
     {
         ConsoleManager.Clear();
         ConsoleManager.Header("Notification Logs", "Dashboard › Notifications › Logs");
+        ConsoleManager.RenderNavBar();
+        ConsoleManager.Line();
 
         var repo = new NotificationRepository(_factory);
         var logs = await repo.GetRecentAsync(50);
@@ -105,6 +114,7 @@ public class AdminDashboard
         {
             AnsiConsole.Clear();
             ConsoleManager.Header("Notification Logs", "Dashboard › Notifications › Logs");
+            ConsoleManager.RenderNavBar();
 
             var pageLogs = logs.Skip(page * pageSize).Take(pageSize).ToList();
 
@@ -235,7 +245,7 @@ public class AdminDashboard
     {
         ConsoleManager.Clear();
         ConsoleManager.Header("Send Test Notification", "Dashboard › Notifications › Test");
-        ConsoleManager.BackHint();
+        ConsoleManager.RenderNavBar();
         Console.WriteLine("  This writes a test entry into NotificationLogs for verification.");
         ConsoleManager.Line();
 
@@ -264,7 +274,7 @@ public class AdminDashboard
                 if (lookup.Exists)
                 {
                     recipient = raw;
-                    ConsoleManager.Success($"Recipient found: {lookup.RecipientType} - {lookup.FullName}");
+                    ConsoleManager.Success("Recipient found.");
                     ConsoleManager.Line();
                     break;
                 }
@@ -295,7 +305,7 @@ public class AdminDashboard
     {
         ConsoleManager.Clear();
         ConsoleManager.Header("Send Notification to Patient", "Dashboard › Notifications › Send to Patient");
-        ConsoleManager.BackHint();
+        ConsoleManager.RenderNavBar();
         var uhid = InputHelper.ReadRequired("Enter Patient UHID: ");
         var patientService = new PatientService(new PatientRepository(_factory));
         var patient = await patientService.GetByUhidAsync(uhid);

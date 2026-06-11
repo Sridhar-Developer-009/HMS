@@ -7,21 +7,30 @@ namespace HospitalManagementSystem.Shared.Utilities;
 
 public static class InputHelper
 {
-    private const string BackHint = "Type 0 to go back or # for Main Menu.";
+    private const string BackHint = "Type 0 to go back or # for Home.";
 
     public static string SelectFromMenu(string title, params string[] options)
     {
-        if (!options.Any(o => o.Contains("Main Menu", StringComparison.OrdinalIgnoreCase)))
-            options = options.Concat(new[] { "↩ Main Menu" }).ToArray();
+        return SelectFromMenuInternal(title, true, options);
+    }
+
+    public static string SelectFromMenu(string title, bool includeMainMenu, params string[] options)
+    {
+        return SelectFromMenuInternal(title, includeMainMenu, options);
+    }
+
+    private static string SelectFromMenuInternal(string title, bool includeMainMenu, string[] options)
+    {
+        if (includeMainMenu && !options.Any(o => o.Contains("↩ Home", StringComparison.OrdinalIgnoreCase)))
+            options = options.Concat(new[] { "↩ Home" }).ToArray();
         var result = ConsoleManager.ShowSelectionPrompt(title, options);
-        if (result == "↩ Main Menu") throw new MainMenuException();
+        if (result == "↩ Home") throw new MainMenuException();
         return result;
     }
 
     public static bool ConfirmSelection(string prompt)
     {
-        var result = ConsoleManager.ShowSelectionPrompt(prompt, "No", "Yes", "↩ Main Menu");
-        if (result == "↩ Main Menu") throw new MainMenuException();
+        var result = ConsoleManager.ShowSelectionPrompt(prompt, "No", "Yes");
         return result == "Yes";
     }
 
@@ -168,16 +177,9 @@ public static class InputHelper
             ConsoleManager.Prompt(prompt);
             var input = Console.ReadLine()?.Trim().ToUpperInvariant();
 
-            if (input == "0") throw new MenuBackException();
-            if (input == "#") throw new MainMenuException();
-            if (string.IsNullOrWhiteSpace(input))
-            {
-                ConsoleManager.Warning("Input cannot be blank. Please enter a valid option.");
-                continue;
-            }
-
             if (input == "Y" || input == "YES") return true;
             if (input == "N" || input == "NO") return false;
+            if (input == "0") throw new MenuBackException();
 
             ConsoleManager.Warning("Enter Y or N.");
         }

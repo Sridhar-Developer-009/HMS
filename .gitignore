@@ -1,0 +1,27 @@
+# IDE
+.vs/
+.vscode/
+.idea/
+*.suo
+*.user
+*.sln.docstates
+
+# Build
+bin/
+obj/
+*.dll
+*.exe
+*.pdb
+*.config
+*.sourcelink.json
+
+# Logs
+Logs/
+*.log
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Temp / generated
+FINAL_README.md

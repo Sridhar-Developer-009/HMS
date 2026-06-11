@@ -21,7 +21,7 @@ public class PatientMenu
         ConsoleManager.Clear();
         ConsoleManager.Header("PATIENT SELF-REGISTRATION", "Main Menu › Patient Portal › Self-Registration");
         Console.WriteLine(" [INSTRUCTIONS: Fill in all fields completely to establish your health profile]");
-        ConsoleManager.BackHint();
+        ConsoleManager.RenderNavBar();
         ConsoleManager.Line();
 
         var name = InputHelper.ReadName(" Enter Your Full Name : ");
@@ -69,14 +69,43 @@ public class PatientMenu
         {
             ConsoleManager.Clear();
             ConsoleManager.Header("PATIENT MANAGEMENT", "Dashboard › Patient Management (Pure Online Monitoring)");
-            ConsoleManager.BackHint();
+            ConsoleManager.RenderNavBar();
             ConsoleManager.Line();
             Console.WriteLine();
             var c = InputHelper.SelectFromMenu("Patient Management:",
-                "Search & View Patient Master Profiles",
                 "View Active System Patient Directory",
+                "Search & View Patient Master Profiles",
                 "Back");
             if (c == "Back") return;
+
+            if (c == "View Active System Patient Directory")
+            {
+                await ConsoleManager.RunActionAsync(async () =>
+                {
+                    var patients = await _service.GetAllAsync();
+                    ConsoleManager.Clear();
+                    ConsoleManager.Header("ACTIVE PATIENT DIRECTORY", "Dashboard › Patient Management › Directory");
+                    if (!patients.Any())
+                    {
+                        Console.WriteLine("No active patient records found.");
+                        ConsoleManager.Pause();
+                    }
+                    else
+                    {
+                        ConsoleManager.PrintPagedTable(
+                            new[] { "S.No", "UHID", "Patient Full Name", "Contact No", "Email" },
+                            patients.Select((p, i) => new[]
+                            {
+                                (i + 1).ToString(),
+                                p.UHID,
+                                p.PatientName,
+                                p.Phone,
+                                p.Email
+                            }).ToList());
+                        ConsoleManager.Pause();
+                    }
+                });
+            }
 
             if (c == "Search & View Patient Master Profiles")
             {
@@ -94,35 +123,6 @@ public class PatientMenu
                     var isPhone = searchMode == "Registered Contact Number (Exact Match)";
                     var p = isPhone ? await _service.GetByPhoneAsync(query) : await _service.GetByUhidAsync(query);
                     PrintPatient(p);
-                });
-            }
-
-            if (c == "View Active System Patient Directory")
-            {
-                await ConsoleManager.RunActionAsync(async () =>
-                {
-                    var patients = await _service.GetAllAsync();
-                    ConsoleManager.Clear();
-                    ConsoleManager.Header("ACTIVE PATIENT DIRECTORY", "Dashboard › Patient Management › Directory");
-                    if (!patients.Any())
-                    {
-                        Console.WriteLine("No active patient records found.");
-                        ConsoleManager.Pause();
-                    }
-                    else
-                    {
-                        ConsoleManager.PrintPagedTable(
-                            new[] { "S.No", "UHID", "Patient Full Name", "Contact No", "Email", "Account Status" },
-                            patients.Select((p, i) => new[]
-                            {
-                                (i + 1).ToString(),
-                                p.UHID,
-                                p.PatientName,
-                                p.Phone,
-                                p.Email,
-                                p.IsActive ? "ACTIVE" : "INACTIVE"
-                            }).ToList());
-                    }
                 });
             }
         }

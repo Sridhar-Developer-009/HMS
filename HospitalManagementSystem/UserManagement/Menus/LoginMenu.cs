@@ -29,7 +29,7 @@ public class LoginMenu
                 Console.WriteLine();
                 Console.WriteLine($"  System Time : {DateTime.Now:dd-MMM-yyyy hh:mm tt}");
                 Console.WriteLine();
-                var roleChoice = InputHelper.SelectFromMenu("Welcome! Select your role to proceed:",
+                var roleChoice = InputHelper.SelectFromMenu("Welcome! Select your role to proceed:", false,
                     "System Administrator",
                     "Doctor",
                     "Patient",
@@ -41,7 +41,7 @@ public class LoginMenu
             }
             catch (MainMenuException)
             {
-                // Main menu requested from a nested screen. Redraw root menu.
+                // # Home requested from a nested screen before role login. Redraw root menu.
             }
         }
     }
@@ -68,16 +68,15 @@ public class LoginMenu
         ConsoleManager.Header("SECURE AUTHORIZATION");
         Console.WriteLine($" Access Context: {context}");
         Console.WriteLine();
-        ConsoleManager.BackHint();
+        ConsoleManager.RenderNavBar();
         var username = InputHelper.ReadUsername(" Enter Registered Username : ");
         var password = SecurePasswordReader.Read(" Enter Account Password    : ");
-        if (!InputHelper.ConfirmSelection(" Confirm Authentication? (Y/N) : ")) return;
         ConsoleManager.Line();
         Console.WriteLine(" Verifying Credentials against Secure System Indexes...");
         try
         {
             var user = await _auth.LoginAsync(new LoginRequest { Username = username, Password = password }, expectedRole);
-            ConsoleManager.Success(" Access Granted!");
+            ConsoleManager.Success("Login successful.");
             ConsoleManager.Pause();
             if (user.RoleName == "Admin") await new AdminDashboard(_factory, user).ShowAsync();
             else if (user.RoleName == "Doctor") await new DoctorDashboard(_factory, user).ShowAsync();

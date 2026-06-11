@@ -44,7 +44,7 @@ public class PatientRepository : GenericRepository<Patient>
 
     public async Task<List<PatientRow>> GetAllPatientRowsAsync()
     {
-        await using var cmd = await CreateStoredProcedureCommandAsync(StoredProcedureNames.GetAllPatients);
+        await using var cmd = await CreateTextCommandAsync("SELECT PatientId, UHID, PatientName, Gender, DateOfBirth, Email, Phone, Address, BloodGroup, EmergencyContact, IsActive FROM Patients WHERE IsActive = 1 ORDER BY PatientName");
         return await ReadListAsync(cmd, Map);
     }
 

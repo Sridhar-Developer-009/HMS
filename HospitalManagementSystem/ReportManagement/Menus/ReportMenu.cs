@@ -59,6 +59,7 @@ public class ReportMenu
 
                 ConsoleManager.Clear();
                 ConsoleManager.Header("Report Generated", "Dashboard › Reports › Result");
+                ConsoleManager.RenderNavBar();
                 ConsoleManager.Line();
 
                 if (!rows.Any())

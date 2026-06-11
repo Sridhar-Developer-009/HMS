@@ -14,24 +14,14 @@ public class AppointmentRepository : GenericRepository<Appointment>
 
     public async Task<AppointmentRow?> BookAsync(int patientId, int doctorId, int slotId, string reason)
     {
-        try
-        {
-            await using var cmd = await CreateStoredProcedureCommandAsync(StoredProcedureNames.BookAppointment);
-            cmd.Parameters.Add(SqlParameterHelper.Param("@PatientId", patientId));
-            cmd.Parameters.Add(SqlParameterHelper.Param("@DoctorId", doctorId));
-            cmd.Parameters.Add(SqlParameterHelper.Param("@SlotId", slotId));
-            cmd.Parameters.Add(SqlParameterHelper.Param("@ReasonForVisit", reason));
-            var inserted = await ReadListAsync(cmd, r => r.Int("AppointmentId"));
-            var id = inserted.FirstOrDefault();
-            return id == 0 ? null : await GetByIdAsync2(id);
-        }
-        catch (DataAccessException)
-        {
-            // Stored procedure raised a business-rule violation
-            // (e.g. invalid slot, slot already taken, duplicate booking).
-            // Honor the repository contract: return null instead of bubbling.
-            return null;
-        }
+        await using var cmd = await CreateStoredProcedureCommandAsync(StoredProcedureNames.BookAppointment);
+        cmd.Parameters.Add(SqlParameterHelper.Param("@PatientId", patientId));
+        cmd.Parameters.Add(SqlParameterHelper.Param("@DoctorId", doctorId));
+        cmd.Parameters.Add(SqlParameterHelper.Param("@SlotId", slotId));
+        cmd.Parameters.Add(SqlParameterHelper.Param("@ReasonForVisit", reason));
+        var inserted = await ReadListAsync(cmd, r => r.Int("AppointmentId"));
+        var id = inserted.FirstOrDefault();
+        return id == 0 ? null : await GetByIdAsync2(id);
     }
 
     public async Task<AppointmentRow?> GetByIdAsync2(int appointmentId)
@@ -84,6 +74,13 @@ public class AppointmentRepository : GenericRepository<Appointment>
         return await ReadListAsync(cmd, MapOversight);
     }
 
+    public async Task<AppointmentRow?> GetBySlotIdAsync(int slotId)
+    {
+        await using var cmd = await CreateTextCommandAsync("SELECT TOP (1) * FROM vw_AppointmentSummary WHERE SlotId=@SlotId AND Status='Booked' ORDER BY AppointmentDate DESC");
+        cmd.Parameters.Add(SqlParameterHelper.Param("@SlotId", slotId));
+        return (await ReadListAsync(cmd, Map)).FirstOrDefault();
+    }
+
     public async Task CancelAsync(int appointmentId)
     {
         await using var cmd = await CreateStoredProcedureCommandAsync(StoredProcedureNames.CancelAppointment);
@@ -102,9 +99,32 @@ public class AppointmentRepository : GenericRepository<Appointment>
         return list.FirstOrDefault();
     }
 
+    public async Task AddPrescriptionAsync(int historyId, string medicineName, string dosage, string frequency, int durationDays, string? instructions)
+    {
+        await using var cmd = await CreateTextCommandAsync("""
+INSERT INTO Prescriptions(HistoryId, MedicineName, Dosage, Frequency, DurationDays, Instructions)
+VALUES(@HistoryId, @MedicineName, @Dosage, @Frequency, @DurationDays, @Instructions)
+""");
+        cmd.Parameters.Add(SqlParameterHelper.Param("@HistoryId", historyId));
+        cmd.Parameters.Add(SqlParameterHelper.Param("@MedicineName", medicineName));
+        cmd.Parameters.Add(SqlParameterHelper.Param("@Dosage", dosage));
+        cmd.Parameters.Add(SqlParameterHelper.Param("@Frequency", frequency));
+        cmd.Parameters.Add(SqlParameterHelper.Param("@DurationDays", durationDays));
+        cmd.Parameters.Add(SqlParameterHelper.Param("@Instructions", (object?)instructions ?? DBNull.Value));
+        await ExecuteNonQueryAsync(cmd);
+    }
+
     public async Task MarkNoShowAsync(int appointmentId)
     {
-        await using var cmd = await CreateTextCommandAsync("UPDATE Appointments SET Status='NoShow', ModifiedDate=GETDATE() WHERE AppointmentId=@AppointmentId AND Status='Booked'");
+        await using var cmd = await CreateTextCommandAsync(@"
+            DECLARE @SlotId INT;
+            SELECT @SlotId = SlotId FROM Appointments WHERE AppointmentId = @AppointmentId AND Status = 'Booked';
+            IF @SlotId IS NOT NULL
+            BEGIN
+                UPDATE Appointments SET Status = 'NoShow', ModifiedDate = GETDATE() WHERE AppointmentId = @AppointmentId AND Status = 'Booked';
+                UPDATE Slots SET IsBooked = 0, ModifiedDate = GETDATE() WHERE SlotId = @SlotId;
+            END
+        ");
         cmd.Parameters.Add(SqlParameterHelper.Param("@AppointmentId", appointmentId));
         await ExecuteNonQueryAsync(cmd);
     }

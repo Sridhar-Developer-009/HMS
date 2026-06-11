@@ -1,3 +1,4 @@
+using HospitalManagementSystem.AppointmentManagement.DTOs;
 using HospitalManagementSystem.AppointmentManagement.Events;
 using HospitalManagementSystem.AppointmentManagement.Repositories;
 using HospitalManagementSystem.Shared.Constants;
@@ -18,6 +19,7 @@ public class AppointmentService
 
     public Task<List<AppointmentRow>> GetDoctorAppointmentsAsync(int doctorId, DateTime? from, DateTime? to) => _repository.GetByDoctorAsync(doctorId, from, to);
     public Task<List<AppointmentRow>> GetPatientAppointmentsAsync(int patientId) => _repository.GetByPatientAsync(patientId);
+    public Task<AppointmentRow?> GetAppointmentBySlotIdAsync(int slotId) => _repository.GetBySlotIdAsync(slotId);
     public Task<List<AppointmentOversightRow>> GetAllForAdminAsync() => _repository.GetAllForAdminAsync();
     public Task<AppointmentOversightRow?> GetByNumberForAdminAsync(string appointmentNumber) => _repository.GetByNumberForAdminAsync(appointmentNumber);
     public Task<List<AppointmentOversightRow>> GetByDateForAdminAsync(DateTime date) => _repository.GetByDateForAdminAsync(date);
@@ -42,6 +44,15 @@ public class AppointmentService
     public async Task<int> CompleteAsync(AppointmentRow appointment, string diagnosis, string notes, string triggeredBy = "Doctor")
     {
         var historyId = await _repository.CompleteAsync(appointment.AppointmentId, diagnosis, notes);
+        AppointmentCompleted?.Invoke(this, new AppointmentCompletedEvent(appointment.AppointmentId, appointment.AppointmentNumber, historyId, triggeredBy));
+        return historyId;
+    }
+
+    public async Task<int> CompleteWithPrescriptionsAsync(AppointmentRow appointment, string diagnosis, string notes, List<PrescriptionDto> prescriptions, string triggeredBy = "Doctor")
+    {
+        var historyId = await _repository.CompleteAsync(appointment.AppointmentId, diagnosis, notes);
+        foreach (var p in prescriptions)
+            await _repository.AddPrescriptionAsync(historyId, p.MedicineName, p.Dosage, p.Frequency, p.DurationDays, p.Instructions);
         AppointmentCompleted?.Invoke(this, new AppointmentCompletedEvent(appointment.AppointmentId, appointment.AppointmentNumber, historyId, triggeredBy));
         return historyId;
     }

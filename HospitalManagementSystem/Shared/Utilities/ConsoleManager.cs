@@ -105,9 +105,8 @@ public static class ConsoleManager
         Panel panel;
         if (string.IsNullOrWhiteSpace(breadcrumb))
         {
-            panel = new Panel(new Rows(
-                    new Markup($"[bold white]  🏥  {Markup.Escape(title.Trim())}[/]"),
-                    new Markup($"  [grey70]Use ↑↓ arrows to navigate · 0 Back · # Main Menu[/]")))
+            panel = new Panel(
+                    new Markup($"[bold white]  🏥  {Markup.Escape(title.Trim())}[/]"))
                 .Border(BoxBorder.Double)
                 .BorderColor(Color.Cyan1)
                 .Padding(1, 0);
@@ -117,8 +116,7 @@ public static class ConsoleManager
             panel = new Panel(new Rows(
                     new Markup($"  [bold cyan on black] 🧭 {Markup.Escape(breadcrumb)} [/]"),
                     new Text(string.Empty),
-                    new Markup($"[bold white]  🏥  {Markup.Escape(title.Trim())}[/]"),
-                    new Markup($"  [grey70]Use ↑↓ arrows to navigate · 0 Back · # Main Menu[/]")))
+                    new Markup($"[bold white]  🏥  {Markup.Escape(title.Trim())}[/]")))
                 .Border(BoxBorder.Double)
                 .BorderColor(Color.Cyan1)
                 .Padding(1, 0);
@@ -199,10 +197,11 @@ public static class ConsoleManager
         AnsiConsole.MarkupLine($"  [black on {color} bold] {label.PadRight(9)} [/] [white]{Markup.Escape(message)}[/]");
     }
 
-    public static void BackHint()
+    public static void RenderNavBar(string? extraHelp = null)
     {
         Console.WriteLine();
-        AnsiConsole.MarkupLine($"  [black on orange1 bold] NAV [/] [{Muted}]Press[/] [bold white]0[/] [{Muted}]Back ·[/] [bold white]#[/] [{Muted}]Main Menu · Use ↑↓ arrows to navigate[/]");
+        var help = extraHelp != null ? $" · {extraHelp}" : "";
+        AnsiConsole.MarkupLine($"  [black on orange1 bold] NAV [/] [{Muted}]Press[/] [bold white]0[/] [{Muted}]Back ·[/] [bold white]#[/] [{Muted}]Home · Use ↑↓ arrows to navigate{help}[/]");
     }
 
     public static async Task RunActionAsync(Func<Task> action)

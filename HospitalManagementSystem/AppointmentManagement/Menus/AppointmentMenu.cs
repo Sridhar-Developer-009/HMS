@@ -41,11 +41,11 @@ public class AppointmentMenu
         _appointmentService.AppointmentCompleted += OnAppointmentCompleted;
     }
 
-    public async Task BookAppointmentAsync(int patientId, string patientName, string uhid)
+    public async Task BookAppointmentAsync(int patientId, string patientName, string uhid, bool isReschedule = false, int? excludeSlotId = null)
     {
         ConsoleManager.Clear();
         ConsoleManager.Header("Select Medical Department", "Patient Portal › Book Appointment › Department");
-        ConsoleManager.BackHint();
+        ConsoleManager.RenderNavBar();
         ConsoleManager.Line();
 
         var departments = await _doctorService.GetDepartmentsAsync();
@@ -67,7 +67,7 @@ public class AppointmentMenu
         var doctors = (await _doctorService.GetDoctorsAsync()).Where(d => d.DepartmentId == dept.DepartmentId && d.IsActive).ToList();
         ConsoleManager.Clear();
         ConsoleManager.Header($"Select {dept.DepartmentName} Doctor", "Patient Portal › Book Appointment › Doctor");
-        ConsoleManager.BackHint();
+        ConsoleManager.RenderNavBar();
         ConsoleManager.Line();
 
         if (!doctors.Any())
@@ -78,11 +78,10 @@ public class AppointmentMenu
         }
 
         ConsoleManager.PrintTable(
-            new[] { "S.No", "Doctor ID", "Doctor Code", "Doctor Name", "Department", "Email", "Contact", "Status" },
+            new[] { "S.No", "Doctor Code", "Doctor Name", "Department", "Email", "Contact", "Status" },
             doctors.Select((d, i) => new[]
             {
                 (i + 1).ToString(),
-                d.DoctorId.ToString(),
                 d.DoctorCode,
                 d.DoctorName,
                 d.DepartmentName,
@@ -103,30 +102,32 @@ public class AppointmentMenu
             ConsoleManager.Pause();
             return;
         }
+        if (!isReschedule)
+        {
+            var existing = await _appointmentService.GetPatientAppointmentsAsync(patientId);
+            if (existing.Any(a => a.DoctorId == doctor.DoctorId && a.AppointmentDate == date && a.Status == "Booked"))
+            {
+                ConsoleManager.Warning("You already have a booked appointment with this doctor on this date. Only one appointment per doctor per day is allowed.");
+                ConsoleManager.Pause();
+                return;
+            }
+        }
         var slots = await _slotService.GetAvailableAsync(doctor.DoctorId, date);
+        if (excludeSlotId.HasValue)
+            slots = slots.Where(s => s.SlotId != excludeSlotId.Value).ToList();
 
         if (!slots.Any())
         {
-            ConsoleManager.Info("No open slots found. Generating standard slots for the selected date.");
-            await _slotService.GenerateAsync(doctor.DoctorId, date, date,
-                new TimeSpan(ApplicationConstants.DEFAULT_SLOT_START_HOUR, ApplicationConstants.DEFAULT_SLOT_START_MINUTE, 0),
-                new TimeSpan(ApplicationConstants.DEFAULT_SLOT_END_HOUR, ApplicationConstants.DEFAULT_SLOT_END_MINUTE, 0),
-                ApplicationConstants.DEFAULT_SLOT_DURATION_MINUTES);
-            slots = await _slotService.GetAvailableAsync(doctor.DoctorId, date);
+            ConsoleManager.Warning("The doctor has no available slots for this date. Please choose another date.");
+            ConsoleManager.Pause();
+            return;
         }
 
         ConsoleManager.Clear();
         ConsoleManager.Header("Select Consultation Slot", "Patient Portal › Book Appointment › Slot");
         Console.WriteLine($"  Doctor: {doctor.DoctorCode} - {doctor.DoctorName}");
-        ConsoleManager.BackHint();
+        ConsoleManager.RenderNavBar();
         ConsoleManager.Line();
-
-        if (!slots.Any())
-        {
-            ConsoleManager.Warning("No available slots for the selected doctor and date.");
-            ConsoleManager.Pause();
-            return;
-        }
 
         ConsoleManager.PrintTable(
             new[] { "S.No", "Date", "Start Time", "End Time", "Status" },
@@ -153,6 +154,7 @@ public class AppointmentMenu
 
         ConsoleManager.Clear();
         ConsoleManager.Header("Confirm Appointment Booking", "Patient Portal › Book Appointment › Confirm");
+        ConsoleManager.RenderNavBar();
         ConsoleManager.Line();
         Console.WriteLine($"  Patient Name       : {patientName} (UHID: {uhid})");
         Console.WriteLine($"  Assigned Physician : {doctor.DoctorName} ({doctor.DepartmentName})");
@@ -170,25 +172,31 @@ public class AppointmentMenu
             {
                 ConsoleManager.Clear();
                 ConsoleManager.Header("Booking Failed", "Patient Portal › Book Appointment › Failed");
-                ConsoleManager.Warning("The slot is no longer available or a booking rule was violated. Please try a different slot.");
+                ConsoleManager.Warning("Booking could not be completed. The appointment number may not have been generated.");
                 ConsoleManager.Pause();
                 return;
             }
             ConsoleManager.Clear();
             ConsoleManager.Header("Booking Completed", "Patient Portal › Book Appointment › Done");
-            ConsoleManager.Success("Appointment saved successfully.");
+            ConsoleManager.Success("Appointment booked.");
             ConsoleManager.Line();
             Console.WriteLine($"  Appointment Number : {booked.AppointmentNumber}");
             Console.WriteLine($"  Patient UHID       : {uhid}");
             Console.WriteLine($"  Scheduled Time     : {FormatTime(slot.StartTime)}");
             Console.WriteLine("  Appointment Status : BOOKED");
         }
+        catch (DataAccessException ex)
+        {
+            ConsoleManager.Clear();
+            ConsoleManager.Header("Booking Failed", "Patient Portal › Book Appointment › Failed");
+            var detail = ex.InnerException?.Message ?? ex.Message;
+            ConsoleManager.Error(detail);
+        }
         catch (Exception ex)
         {
             ConsoleManager.Clear();
             ConsoleManager.Header("Booking Failed", "Patient Portal › Book Appointment › Failed");
-            ConsoleManager.Error("Slot is no longer available or a booking rule was violated.");
-            Console.WriteLine(ex.Message);
+            ConsoleManager.Error($"An unexpected error occurred: {ex.Message}");
         }
 
         ConsoleManager.Pause();
@@ -201,7 +209,7 @@ public class AppointmentMenu
             var active = (await _appointmentService.GetPatientAppointmentsAsync(patientId)).Where(a => a.Status == "Booked").ToList();
             ConsoleManager.Clear();
             ConsoleManager.Header("Manage My Bookings", "Patient Portal › Manage Bookings");
-            ConsoleManager.BackHint();
+            ConsoleManager.RenderNavBar();
             ConsoleManager.Line();
             Console.WriteLine();
             var choice = InputHelper.SelectFromMenu("Manage My Bookings:",
@@ -235,8 +243,9 @@ public class AppointmentMenu
             if (choice == "Reschedule Appointment")
             {
                 ConsoleManager.Clear();
-                ConsoleManager.Header("Reschedule Appointment", "Patient Portal › Manage Bookings › Reschedule");
-                ConsoleManager.Warning("Reschedule: first book a new slot, then cancel the old one.");
+            ConsoleManager.Header("Reschedule Appointment", "Patient Portal › Manage Bookings › Reschedule");
+            ConsoleManager.RenderNavBar();
+            ConsoleManager.Warning("Reschedule: the old appointment will be cancelled first, then you can book a new slot.");
                 Console.WriteLine($"  Old Appointment : {selected.AppointmentNumber}");
                 Console.WriteLine($"  Old Date/Time   : {selected.AppointmentDate:dd-MMM-yyyy} {FormatTime(selected.StartTime)}");
                 if (!InputHelper.ConfirmSelection("Continue with reschedule? (Y/N): ")) continue;
@@ -244,19 +253,10 @@ public class AppointmentMenu
                 var previousNumber = selected.AppointmentNumber;
                 try
                 {
+                    await _appointmentService.CancelAsync(selected);
                     var rescheduleMenu = new AppointmentMenu(_factory);
-                    await rescheduleMenu.BookAppointmentAsync(patientId, selected.PatientName, selected.UHID);
-                    // If we reach here, the new booking was placed (user may have pressed 0 to back out).
-                    // In a production system we'd track the result; for now we ask if the old one should be cancelled.
-                    if (InputHelper.ConfirmSelection($"Cancel previous appointment {previousNumber}? (Y/N): "))
-                    {
-                        await _appointmentService.CancelAsync(selected);
-                        ConsoleManager.Success($"Old appointment {previousNumber} cancelled. New appointment is active.");
-                    }
-                    else
-                    {
-                        ConsoleManager.Info($"Old appointment {previousNumber} kept. You now have two active appointments.");
-                    }
+                    await rescheduleMenu.BookAppointmentAsync(patientId, selected.PatientName, selected.UHID, isReschedule: true, excludeSlotId: selected.SlotId);
+                    ConsoleManager.Success("Rescheduled. Old appointment cancelled, new appointment booked.");
                 }
                 catch (BusinessRuleException ex)
                 {
@@ -268,6 +268,7 @@ public class AppointmentMenu
 
             ConsoleManager.Clear();
             ConsoleManager.Header("Cancel Appointment", "Patient Portal › Manage Bookings › Cancel");
+            ConsoleManager.RenderNavBar();
             ConsoleManager.Warning($"You are about to cancel appointment {selected.AppointmentNumber}.");
             Console.WriteLine("  The time slot will be released back to the booking pool.");
             if (!InputHelper.ConfirmSelection("Are you sure you want to cancel this booking? (Y/N): ")) continue;
@@ -275,7 +276,7 @@ public class AppointmentMenu
             try
             {
                 await _appointmentService.CancelAsync(selected);
-                ConsoleManager.Success("Appointment cancelled successfully.");
+                ConsoleManager.Success("Appointment cancelled.");
             }
             catch (BusinessRuleException ex)
             {
@@ -315,7 +316,7 @@ public class AppointmentMenu
         var rows = await _historyService.GetPatientHistoryAsync(patientId);
         ConsoleManager.Clear();
         ConsoleManager.Header("Medical History", "Patient Portal › Medical History");
-        ConsoleManager.BackHint();
+        ConsoleManager.RenderNavBar();
         ConsoleManager.Line();
 
         var grouped = rows.GroupBy(r => r.HistoryId).ToList();
@@ -369,7 +370,7 @@ public class AppointmentMenu
         {
             ConsoleManager.Clear();
             ConsoleManager.Header("Appointment Management", "Dashboard › Appointment Oversight");
-            ConsoleManager.BackHint();
+            ConsoleManager.RenderNavBar();
             ConsoleManager.Line();
             Console.WriteLine();
             var c = InputHelper.SelectFromMenu("Appointment Management:",
@@ -443,7 +444,7 @@ public class AppointmentMenu
         {
             ConsoleManager.Clear();
             ConsoleManager.Header("Appointments by Date", "Dashboard › Appointment Oversight › By Date");
-            ConsoleManager.BackHint();
+            ConsoleManager.RenderNavBar();
             ConsoleManager.Line();
             Console.WriteLine("  Enter a date to filter appointments for that day.");
 
@@ -462,7 +463,7 @@ public class AppointmentMenu
                 PrintAppointments(rows);
             }
             ConsoleManager.Line();
-            ConsoleManager.Prompt("Press Enter for another date, 0 to back, # for Main Menu: ");
+            ConsoleManager.Prompt("Press Enter for another date, 0 to back, # for Home: ");
             var again = Console.ReadLine()?.Trim();
             if (string.IsNullOrWhiteSpace(again))
             {
@@ -480,7 +481,7 @@ public class AppointmentMenu
         {
             ConsoleManager.Clear();
             ConsoleManager.Header("Appointments by Status", "Dashboard › Appointment Oversight › By Status");
-            ConsoleManager.BackHint();
+            ConsoleManager.RenderNavBar();
             Console.WriteLine("  Choose a status to filter appointments.");
             ConsoleManager.Line();
 
@@ -505,7 +506,7 @@ public class AppointmentMenu
                 PrintAppointments(rows);
             }
             ConsoleManager.Line();
-            ConsoleManager.Prompt("Press Enter for another status, 0 to back, # for Main Menu: ");
+            ConsoleManager.Prompt("Press Enter for another status, 0 to back, # for Home: ");
             var again = Console.ReadLine()?.Trim();
             if (string.IsNullOrWhiteSpace(again))
             {
@@ -520,7 +521,7 @@ public class AppointmentMenu
     {
         ConsoleManager.Clear();
         ConsoleManager.Header("Declare Hospital Holiday", "Dashboard › Appointment Oversight › Declare Holiday");
-        ConsoleManager.BackHint();
+        ConsoleManager.RenderNavBar();
         Console.WriteLine("  This saves the holiday in the HMS database holiday table.");
         Console.WriteLine("  Any 'Booked' appointments on this date will be auto-cancelled and their slots released.");
         ConsoleManager.Line();
@@ -531,7 +532,7 @@ public class AppointmentMenu
         if (!InputHelper.ConfirmSelection("Save this holiday? (Y/N): ")) return;
 
         var (cancelled, released) = await _holidayService.DeclareWithCascadeAsync(date, name, reason);
-        ConsoleManager.Success($"Holiday saved for {date:dd-MMM-yyyy}.");
+        ConsoleManager.Success("Holiday saved.");
         if (cancelled > 0)
         {
             ConsoleManager.Warning($"Cascade: {cancelled} appointment(s) cancelled, {released} slot(s) released.");

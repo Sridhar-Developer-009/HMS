@@ -15,6 +15,29 @@ public class SlotService
             : 0;
         return (created, removed);
     }
-    public Task<List<SlotRow>> GetAvailableAsync(int doctorId, DateTime date) => _repository.GetAvailableSlotsAsync(doctorId, date);
+    public async Task<List<SlotRow>> GetAvailableAsync(int doctorId, DateTime date)
+    {
+        var all = await _repository.GetAvailableSlotsAsync(doctorId, date);
+        return all.Take(5).ToList();
+    }
     public Task<List<SlotRow>> GetWeekAsync(int doctorId, DateTime start, DateTime end) => _repository.GetDoctorSlotsForWeekAsync(doctorId, start, end);
+    public Task<List<(SlotRow Slot, bool HasActiveAppointment, bool HasCompletedAppointment)>> GetDoctorSlotsWithDetailsAsync(int doctorId, DateTime start, DateTime end) => _repository.GetDoctorSlotsWithDetailsAsync(doctorId, start, end);
+    public Task<bool> ToggleSlotBlockAsync(int slotId, bool block) => _repository.ToggleSlotBlockAsync(slotId, block);
+    public Task<bool> UpdateSlotTimeAsync(int slotId, TimeSpan newStart, TimeSpan newEnd) => _repository.UpdateSlotTimeAsync(slotId, newStart, newEnd);
+    public Task<List<SlotRow>> GetDaySlotsAsync(int doctorId, DateTime date, int excludeSlotId) => _repository.GetDaySlotsAsync(doctorId, date, excludeSlotId);
+    public Task<int> DeleteFutureUnbookedSlotsAsync(int doctorId, DateTime from, DateTime to) => _repository.DeleteFutureUnbookedSlotsAsync(doctorId, from, to);
+    public Task<SlotRow?> EnsureSlotAsync(int doctorId, DateTime date, TimeSpan startTime, int durationMinutes) => _repository.EnsureSlotAsync(doctorId, date, startTime, durationMinutes);
+    public async Task<int> SetDayCustomSlotsAsync(int doctorId, DateTime date, List<TimeSpan> slotStartTimes, int durationMinutes)
+    {
+        await _repository.DeleteFutureUnbookedSlotsForDayAsync(doctorId, date);
+        return await _repository.InsertCustomSlotsForWeekAsync(doctorId, date, date, slotStartTimes, durationMinutes);
+    }
+
+    public async Task<int> SetWeeklyCustomSlotsAsync(int doctorId, List<TimeSpan> slotStartTimes, int durationMinutes)
+    {
+        var from = DateTime.Today.AddDays(1);
+        var to = DateTime.Today.AddDays(7);
+        await _repository.DeleteFutureUnbookedSlotsAsync(doctorId, from, to);
+        return await _repository.InsertCustomSlotsForWeekAsync(doctorId, from, to, slotStartTimes, durationMinutes);
+    }
 }

@@ -7,7 +7,7 @@ using HospitalManagementSystem.UserManagement.Menus;
 try
 {
     ConsoleManager.Initialize();
-    await StartupAnimationService.PlayAsync();
+    try { await StartupAnimationService.PlayAsync(); } catch { /* skip animation in non-interactive terminals */ }
     var factory = new DbConnectionFactory();
     await DemoPasswordSeeder.EnsureDemoPasswordsAsync(factory);
     var loginMenu = new LoginMenu(factory);

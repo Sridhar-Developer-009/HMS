@@ -393,6 +393,13 @@ BEGIN
 
         IF @@ROWCOUNT = 0 THROW 50007, 'Appointment cannot be completed.', 1;
 
+        DECLARE @SlotId INT;
+        SELECT @SlotId = SlotId FROM Appointments WHERE AppointmentId = @AppointmentId;
+
+        UPDATE Slots
+        SET IsBooked = 0, ModifiedDate = GETDATE()
+        WHERE SlotId = @SlotId;
+
         INSERT INTO MedicalHistories(AppointmentId, Diagnosis, ClinicalNotes, FollowUpDate)
         VALUES(@AppointmentId, @Diagnosis, @ClinicalNotes, @FollowUpDate);
 

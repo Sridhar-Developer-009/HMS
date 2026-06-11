@@ -18,6 +18,8 @@ public sealed class DbConnectionFactory
     {
         var connection = new SqlConnection(_connectionString);
         await connection.OpenAsync();
+        await using var cmd = new SqlCommand("SET QUOTED_IDENTIFIER ON;", connection);
+        await cmd.ExecuteNonQueryAsync();
         return connection;
     }
 }

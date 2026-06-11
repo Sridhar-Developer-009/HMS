@@ -45,7 +45,7 @@ ORDER BY n.NotificationId DESC
         await using var cmd = await CreateTextCommandAsync("INSERT INTO NotificationLogs(AppointmentId, Recipient, NotificationType, Message, Status, SentDate) VALUES(@AppointmentId,@Recipient,@NotificationType,@Message,@Status,GETDATE())");
         cmd.Parameters.Add(SqlParameterHelper.Param("@AppointmentId", appointmentId));
         cmd.Parameters.Add(SqlParameterHelper.Param("@Recipient", recipient));
-        cmd.Parameters.Add(SqlParameterHelper.Param("@NotificationType", source));
+        cmd.Parameters.Add(SqlParameterHelper.Param("@NotificationType", source == "Admin" ? "Admin" : "System"));
         cmd.Parameters.Add(SqlParameterHelper.Param("@Message", message));
         cmd.Parameters.Add(SqlParameterHelper.Param("@Status", category));
         await ExecuteNonQueryAsync(cmd);
